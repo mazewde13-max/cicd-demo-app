@@ -6,24 +6,48 @@ permissions:
   contents: read
 
 jobs:
-  checks:
-    name: Lint, unit, and integration tests
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Install test and lint dependencies
-        run: python -m pip install -r requirements-test.txt ruff
+      - name: Install Ruff
+        run: python -m pip install ruff
       - name: Lint Python
         run: ruff check --select E4,E7,E9,F app tests
-      - name: Run unit and integration tests
-        run: python -m pytest tests/unit tests/integration
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+      - name: Run unit tests
+        run: python -m pytest tests/unit
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+      - name: Run integration tests
+        run: python -m pytest tests/integration
 
   build:
     name: Build Docker image
-    needs: checks
+    needs: [lint, unit, integration]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
