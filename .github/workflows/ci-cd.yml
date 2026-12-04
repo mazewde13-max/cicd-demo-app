@@ -143,7 +143,7 @@ jobs:
     needs: [build, staging_tests]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production
+    environment: prod
     steps:
       - uses: actions/checkout@v6
       - name: Promote the tested image and wait for production to be healthy
