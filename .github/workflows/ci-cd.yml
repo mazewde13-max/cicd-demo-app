@@ -1,6 +1,14 @@
+
 name: CI/CD
 
-on: push
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,6 +19,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+
+  # ==========================================
+  # CI - CODE VALIDATION
+  # ==========================================
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -62,9 +75,17 @@ jobs:
           name: integration-test-reports
           path: reports/
 
+  # ==========================================
+  # BUILD AND PUBLISH DOCKER IMAGE
+  # ==========================================
+
   build:
     name: Build and publish Docker image
     needs: [lint, unit, integration]
+
+    # NEW: Only publish deployment images from main.
+    if: github.ref == 'refs/heads/main'
+
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -88,9 +109,17 @@ jobs:
           image_ref=$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")
           printf 'image_ref=%s\n' "$image_ref" >> "$GITHUB_OUTPUT"
 
+  # ==========================================
+  # CD - STAGING DEPLOYMENT
+  # ==========================================
+
   deploy_staging:
     name: Deploy to staging
     needs: build
+
+    # NEW: Only deploy to shared staging from main.
+    if: github.ref == 'refs/heads/main'
+
     runs-on: ubuntu-latest
     environment: staging
     steps:
@@ -103,6 +132,10 @@ jobs:
           DEPLOY_KEY: ${{ secrets.STAGING_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ vars.STAGING_KNOWN_HOSTS }}
         run: bash .github/scripts/deploy.sh deploy staging
+
+  # ==========================================
+  # STAGING REGRESSION - AUTOMATED QUALITY GATE
+  # ==========================================
 
   staging_tests:
     name: Run Playwright on staging
@@ -138,12 +171,20 @@ jobs:
           name: staging-test-reports
           path: reports/
 
+  # ==========================================
+  # PRODUCTION APPROVAL AND DEPLOYMENT
+  # ==========================================
+
   deploy_production:
     name: Deploy to production
     needs: [build, staging_tests]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
+    # GitHub environment protection rules require
+    # manual approval before this job can execute.
     environment: prod
+
     steps:
       - uses: actions/checkout@v6
       - name: Promote the tested image and wait for production to be healthy
