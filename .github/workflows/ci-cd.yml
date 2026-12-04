@@ -86,7 +86,6 @@ jobs:
   deploy_staging:
     name: Deploy to staging
     needs: build
-    if: ${{ false }}
     runs-on: ubuntu-latest
     environment: staging
     steps:
@@ -119,7 +118,6 @@ jobs:
   deploy_production:
     name: Deploy to production
     needs: staging_tests
-    if: ${{ false }}
     runs-on: ubuntu-latest
     environment: production
     steps:
