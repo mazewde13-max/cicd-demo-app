@@ -177,9 +177,6 @@ jobs:
     name: Deploy to production
     needs: [build, staging_tests]
 
-    # Production deployment is restricted to main.
-    if: github.ref == 'refs/heads/main'
-
     runs-on: ubuntu-latest
 
     # GitHub environment protection rules require
