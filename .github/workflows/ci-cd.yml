@@ -82,8 +82,9 @@ jobs:
     name: Build and publish Docker image
     needs: [lint, unit, integration]
 
-    # NEW: Only publish deployment images from main.
-    if: github.ref == 'refs/heads/main'
+    # Allow builds from any branch on push or manual execution.
+    # Pull requests perform CI validation only.
+    if: github.event_name != 'pull_request'
 
     runs-on: ubuntu-latest
     permissions:
@@ -116,9 +117,7 @@ jobs:
     name: Deploy to staging
     needs: build
 
-    # NEW: Only deploy to shared staging from main.
-    if: github.ref == 'refs/heads/main'
-
+    # Deploy to staging after any successful build.
     runs-on: ubuntu-latest
     environment: staging
     steps:
@@ -177,7 +176,10 @@ jobs:
   deploy_production:
     name: Deploy to production
     needs: [build, staging_tests]
+
+    # Production deployment is restricted to main.
     if: github.ref == 'refs/heads/main'
+
     runs-on: ubuntu-latest
 
     # GitHub environment protection rules require
